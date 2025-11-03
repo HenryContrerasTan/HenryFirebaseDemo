@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.Insets?>
+<?import javafx.geometry.Pos?>
+
+<VBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="aydin.firebasedemo.WelcomeController"
+      alignment="CENTER" spacing="15"
+      stylesheets="@style.css"
+      styleClass="welcome-screen"
+      prefWidth="400" prefHeight="300">
+
+    <Label text="Welcome to Firebase Demo" styleClass="title-label"/>
+
+    <TextField fx:id="emailField" promptText="Email" />
+    <PasswordField fx:id="passwordField" promptText="Password" />
+
+    <Button fx:id="registerButton" text="Register" onAction="#onRegisterClicked" styleClass="action-button"/>
+    <Button fx:id="signInButton" text="Sign In" onAction="#onSignInClicked" styleClass="action-button"/>
+
+    <Label fx:id="statusLabel" textFill="red"/>
+</VBox>

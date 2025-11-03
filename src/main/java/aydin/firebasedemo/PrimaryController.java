@@ -23,11 +23,15 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 
 public class PrimaryController {
+
     @FXML
     private TextField ageTextField;
 
     @FXML
     private TextField nameTextField;
+
+    @FXML
+    private TextField phoneTextField; // 🆕 Added phone field
 
     @FXML
     private TextArea outputTextArea;
@@ -53,12 +57,10 @@ public class PrimaryController {
     }
 
     void initialize() {
-
         AccessDataView accessDataViewModel = new AccessDataView();
         nameTextField.textProperty().bindBidirectional(accessDataViewModel.personNameProperty());
         writeButton.disableProperty().bind(accessDataViewModel.isWritePossibleProperty().not());
     }
-
 
     @FXML
     void readButtonClicked(ActionEvent event) {
@@ -70,7 +72,6 @@ public class PrimaryController {
         registerUser();
     }
 
-
     @FXML
     void writeButtonClicked(ActionEvent event) {
         addData();
@@ -80,40 +81,34 @@ public class PrimaryController {
     private void switchToSecondary() throws IOException {
         DemoApp.setRoot("secondary");
     }
-    public boolean readFirebase()
-    {
+
+    public boolean readFirebase() {
         key = false;
+        ApiFuture<QuerySnapshot> future = DemoApp.fstore.collection("Persons").get();
 
-        //asynchronously retrieve all documents
-        ApiFuture<QuerySnapshot> future =  DemoApp.fstore.collection("Persons").get();
-        // future.get() blocks on response
-        List<QueryDocumentSnapshot> documents;
-        try
-        {
-            documents = future.get().getDocuments();
-            if(documents.size()>0)
-            {
-                System.out.println("Getting (reading) data from firabase database....");
+        try {
+            List<QueryDocumentSnapshot> documents = future.get().getDocuments();
+            if (documents.size() > 0) {
+                System.out.println("Reading data from Firebase...");
                 listOfUsers.clear();
-                for (QueryDocumentSnapshot document : documents)
-                {
-                    outputTextArea.setText(outputTextArea.getText()+ document.getData().get("Name")+ " , Age: "+
-                            document.getData().get("Age")+ " \n ");
-                    System.out.println(document.getId() + " => " + document.getData().get("Name"));
-                    person  = new Person(String.valueOf(document.getData().get("Name")),
-                            Integer.parseInt(document.getData().get("Age").toString()));
-                    listOfUsers.add(person);
-                }
-            }
-            else
-            {
-                System.out.println("No data");
-            }
-            key=true;
+                outputTextArea.clear();
 
-        }
-        catch (InterruptedException | ExecutionException ex)
-        {
+                for (QueryDocumentSnapshot document : documents) {
+                    String name = String.valueOf(document.getData().get("Name"));
+                    int age = Integer.parseInt(document.getData().get("Age").toString());
+                    String phone = String.valueOf(document.getData().get("PhoneNumber")); // 🆕 read phone
+
+                    person = new Person(name, age, phone);
+                    listOfUsers.add(person);
+
+                    outputTextArea.appendText(name + " , Age: " + age + ", Phone: " + phone + "\n");
+                }
+            } else {
+                System.out.println("No data found.");
+            }
+            key = true;
+
+        } catch (InterruptedException | ExecutionException ex) {
             ex.printStackTrace();
         }
         return key;
@@ -128,30 +123,25 @@ public class PrimaryController {
                 .setDisplayName("John Doe")
                 .setDisabled(false);
 
-        UserRecord userRecord;
         try {
-            userRecord = DemoApp.fauth.createUser(request);
-            System.out.println("Successfully created new user with Firebase Uid: " + userRecord.getUid()
-            + " check Firebase > Authentication > Users tab");
+            UserRecord userRecord = DemoApp.fauth.createUser(request);
+            System.out.println("Successfully created new user: " + userRecord.getUid());
             return true;
-
         } catch (FirebaseAuthException ex) {
-            // Logger.getLogger(FirestoreContext.class.getName()).log(Level.SEVERE, null, ex);
-            System.out.println("Error creating a new user in the firebase");
+            System.out.println("Error creating user in Firebase");
             return false;
         }
-
     }
 
     public void addData() {
-
         DocumentReference docRef = DemoApp.fstore.collection("Persons").document(UUID.randomUUID().toString());
 
         Map<String, Object> data = new HashMap<>();
         data.put("Name", nameTextField.getText());
         data.put("Age", Integer.parseInt(ageTextField.getText()));
+        data.put("PhoneNumber", phoneTextField.getText()); // 🆕 save phone number
 
-        //asynchronously write data
         ApiFuture<WriteResult> result = docRef.set(data);
+        System.out.println("Added new person to Firestore.");
     }
 }
